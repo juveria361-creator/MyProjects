@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudentHub - Admin Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        body { font-family: 'Segoe UI', system-ui, sans-serif; }
+        .modal { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+<div class="flex h-screen">
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-gray-900 text-white p-6">
+        <div class="flex items-center gap-3 mb-10">
+            <i class="fas fa-graduation-cap text-3xl text-blue-500"></i>
+            <h1 class="text-2xl font-bold">StudentHub</h1>
+        </div>
+        
+        <nav class="space-y-2">
+            <a href="#" class="flex items-center gap-3 px-4 py-3 bg-gray-800 rounded-xl text-blue-400">
+                <i class="fas fa-users"></i> Students
+            </a>
+            <a href="#" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-800 rounded-xl">
+                <i class="fas fa-chart-bar"></i> Dashboard
+            </a>
+            <a href="#" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-800 rounded-xl">
+                <i class="fas fa-cog"></i> Settings
+            </a>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 overflow-auto">
+        
+        <!-- Top Bar -->
+        <div class="bg-white border-b px-8 py-4 flex justify-between items-center">
+            <h2 class="text-2xl font-semibold text-gray-800">Students Management</h2>
+            <div class="flex items-center gap-4">
+                <button onclick="showCreateModal()" 
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg flex items-center gap-2">
+                    <i class="fas fa-plus"></i> Add Student
+                </button>
+                <button onclick="showBulkCreateModal()" 
+                        class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg flex items-center gap-2">
+                    <i class="fas fa-upload"></i> Bulk Upload
+                </button>
+            </div>
+        </div>
+        
+        <div id="bulkModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center modal">
+            <div class="bg-white rounded-2xl w-full max-w-md mx-4 p-6">
+                <h3 class="text-xl font-semibold mb-4">Bulk Upload Students</h3>
+        
+                <div class="bg-yellow-50 border border-yellow-300 text-sm text-gray-700 p-4 rounded-lg mb-4">
+                    <p class="font-semibold text-yellow-800 mb-2">CSV Upload Rules:</p>
+        
+                    <ul class="list-disc ml-5 space-y-1">
+                        <li>File must be in <b>.csv</b> format.</li>
+                        <li>First row must be header row.</li>
+                        <li>Column order must be: first_name, last_name, email, date_of_birth, phone, address, gpa, status.</li>
+                        <li>First name and last name are required, 2-50 letters only.</li>
+                        <li>Email is required and must be unique.</li>
+                        <li>Date format must be dd-mm-yyy</li>
+                        <li>Date of birth is optional, but age must be between 10 and 30 years.</li>
+                        <li>Phone is optional. You can write 9876543210 or +91-9876543210.</li>
+                        <li>Address is optional, maximum 255 characters.</li>
+                        <li>GPA is optional, must be between 0.0 and 10.0.</li>
+                        <li>Status is required: active, inactive, or graduated.</li>
+                    </ul>
+                </div>
+        
+                <input type="file" id="bulkFile" accept=".csv" class="w-full border p-3 rounded-lg">
+        
+                <div class="flex justify-end gap-3 mt-6">
+                    <button onclick="closeBulkModal()" class="px-5 py-2 border rounded-lg">Cancel</button>
+                    <button onclick="uploadBulkStudents()" class="px-5 py-2 bg-purple-600 text-white rounded-lg">
+                        Upload
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+
+        <!-- Filters -->
+        <div class="p-6 bg-white border-b">
+            <div class="flex gap-4 items-center">
+                <input type="text" id="searchInput" placeholder="Search by name or email..." 
+                       class="flex-1 px-4 py-3 border rounded-lg focus:outline-none focus:border-blue-500">
+                <select id="statusFilter" class="px-4 py-3 border rounded-lg">
+                    <option value="">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="graduated">Graduated</option>
+                </select>
+                <button onclick="refreshTable()" class="px-6 py-3 bg-gray-700 text-white rounded-lg hover:bg-gray-800">
+                    <i class="fas fa-sync"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="p-6">
+            <div class="bg-white rounded-2xl shadow overflow-hidden">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-4 text-left"><input type="checkbox" id="selectAll"></th>
+                            <th class="px-6 py-4 text-left">ID</th>
+                            <th class="px-6 py-4 text-left">Name</th>
+                            <th class="px-6 py-4 text-left">Email</th>
+                            <th class="px-6 py-4 text-left">GPA</th>
+                            <th class="px-6 py-4 text-left">Status</th>
+                            <th class="px-6 py-4 text-left">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentsTable" class="divide-y">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+                <div id="pagination" class="flex justify-center items-center gap-2 p-4 bg-white border-t">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create / Edit Modal -->
+<div id="studentModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center modal">
+    <div class="bg-white rounded-2xl w-full max-w-2xl mx-4">
+        <div class="p-6 border-b flex justify-between">
+            <h3 id="modalTitle" class="text-xl font-semibold">Add New Student</h3>
+            <button onclick="closeModal()" class="text-2xl">&times;</button>
+        </div>
+        
+        <div class="p-6 grid grid-cols-2 gap-4">
+            <div>
+                <label>First Name<span class="text-red-600">*</label>
+                <input id="first_name" type="text" required class="w-full mt-1 px-4 py-3 border rounded-lg">
+            </div>
+            <div>
+                <label>Last Name<span class="text-red-600">*</label>
+                <input id="last_name" type="text" required class="w-full mt-1 px-4 py-3 border rounded-lg">
+            </div>
+            <div class="col-span-2">
+                <label>Email<span class="text-red-600">*</label>
+                <input id="email" type="email" required class="w-full mt-1 px-4 py-3 border rounded-lg">
+            </div>
+            <div>
+                <label>Date of Birth</label>
+                <input id="date_of_birth" type="date" class="w-full mt-1 px-4 py-3 border rounded-lg">
+            </div>
+            <div>
+                <label>Phone (+91)</label>
+                <input id="phone" type="text" value="+91-" class="w-full mt-1 px-4 py-3 border rounded-lg">
+            </div>
+            <div class="col-span-2">
+                <label>Address</label>
+                <textarea id="address" class="w-full mt-1 px-4 py-3 border rounded-lg h-20"></textarea>
+            </div>
+            <div>
+                <label>GPA</label>
+                <input id="gpa" type="number" step="0.1" min="0" max="10" class="w-full mt-1 px-4 py-3 border rounded-lg">
+            </div>
+            <div>
+                <label>Status<span class="text-red-600">*</label>
+                <select id="status" required class="w-full mt-1 px-4 py-3 border rounded-lg">
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="graduated">Graduated</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="px-6 text-sm text-red-600">
+            * Fields marked with (*) are required.
+        </div>
+
+
+        <div class="p-6 border-t flex justify-end gap-3">
+            <button onclick="closeModal()" class="px-6 py-3 border rounded-lg">Cancel</button>
+            <button onclick="saveStudent()" class="px-6 py-3 bg-blue-600 text-white rounded-lg">Save Student</button>
+        </div>
+    </div>
+</div>
+  <!-- Add popup here -->
+<div id="msgPopup" class="hidden fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center">
+    <div class="bg-white p-6 rounded-lg w-96">
+        <h2 id="popupTitle" class="text-xl font-bold mb-3"></h2>
+
+        <pre id="popupMsg" class="mb-4 whitespace-pre-wrap"></pre>
+
+        <button onclick="closeMsgPopup()" class="bg-blue-500 text-white px-4 py-2 rounded">
+            OK
+        </button>
+    </div>
+</div>
+
+<script src="validation.js"></script>
+<script src="javascript.js"></script>
+
+</body>
+</html>
